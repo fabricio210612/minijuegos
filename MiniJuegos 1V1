@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Juegos con Ranking + Ahorcado</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #74ebd5, #ACB6E5);
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0,0,0,0.1);
+      padding: 10px 20px;
+      display: none;
+    }
+    header select {
+      font-size: 16px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: none;
+    }
+    #ranking {
+      background: rgba(255,255,255,0.8);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      max-width: 250px;
+    }
+    #ranking h3 {
+      margin: 0 0 5px 0;
+      font-size: 16px;
+      text-align: center;
+    }
+    #ranking table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    #ranking th, #ranking td {
+      border-bottom: 1px solid #ccc;
+      padding: 4px;
+      text-align: center;
+    }
+    h1 {
+      text-align: center;
+      margin-top: 20px;
+    }
+    .juego {
+      display: none;
+      text-align: center;
+      padding: 30px;
+    }
+    .juego.activo { display: block; }
+    #bienvenida {
+      text-align: center;
+      margin-top: 100px;
+    }
+    #bienvenida input, #bienvenida select {
+      padding: 10px;
+      font-size: 16px;
+      margin: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      width: 200px;
+    }
+    #bienvenida button {
+      font-size: 18px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    .botones button, button.adivinar, .boton-reiniciar {
+      font-size: 20px;
+      padding: 15px 25px;
+      margin: 10px;
+      cursor: pointer;
+      border-radius: 12px;
+      border: none;
+      background: #4CAF50;
+      color: white;
+      transition: transform 0.2s, background 0.3s;
+    }
+    .campo {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 40px;
+      gap: 60px;
+    }
+    .mano {
+      font-size: 100px;
+      opacity: 0;
+      transform: translateY(-20px);
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    .mano.mostrar {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #resultado, #marcador {
+      font-size: 24px;
+      margin-top: 20px;
+      font-weight: bold;
+      min-height: 40px;
+    }
+    .tablero {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 5px;
+      justify-content: center;
+      margin: 20px auto;
+    }
+    .celda {
+      background: white;
+      border-radius: 8px;
+      font-size: 48px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.3s;
+    }
+    .celda:hover { background: #f1f1f1; }
+    #estado-tres {
+      font-size: 20px;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    /* Ahorcado */
+    #palabra-oculta {
+      font-size: 32px;
+      letter-spacing: 8px;
+      margin-bottom: 20px;
+    }
+    #letras button {
+      margin: 5px;
+      font-size: 18px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    #ahorcado-estado {
+      font-size: 20px;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    #reiniciar-ahorcado {
+      display: none;
+      margin-top: 20px;
+      font-size: 18px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      background: #2196F3;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div id="ranking">
+      <h3>🏆 Ranking</h3>
+      <table>
+        <thead>
+          <tr><th>Jugador</th><th>País</th><th>Ganadas</th></tr>
+        </thead>
+        <tbody id="tabla-ranking"></tbody>
+      </table>
+    </div>
+    <div>
+      <label for="selector">Cambiar de juego:</label>
+      <select id="selector" onchange="cambiarJuego(this.value)">
+        <option value="ppt">Piedra, Papel o Tijeras</option>
+        <option value="adivina">Adivina el número</option>
+        <option value="tres">Tres en Raya</option>
+        <option value="ahorcado">Ahorcado</option>
+      </select>
+    </div>
+  </header>
+
+  <h1>🎮 Mini Juegos</h1>
+
+  <div id="bienvenida">
+    <h2>¡Bienvenido!</h2>
+    <p>Por favor, dinos tu nombre y país para empezar a jugar:</p>
+    <input type="text" id="nombre" placeholder="Tu nombre"><br>
+    <select id="pais">
+      <option value="">Selecciona tu país</option>
+      <option>Argentina</option>
+      <option>Chile</option>
+      <option>España</option>
+      <option>México</option>
+      <option>Estados Unidos</option>
+      <option>Perú</option>
+      <option>Venezuela</option>
+    </select><br>
+    <button onclick="iniciar()">Empezar</button>
+  </div>
+
+  <div id="juego-ppt" class="juego">
+    <h2>Piedra, Papel o Tijeras</h2>
+    <div class="botones">
+      <button onclick="jugar('✊')">✊ Piedra</button>
+      <button onclick="jugar('✋')">✋ Papel</button>
+      <button onclick="jugar('✌️')">✌️ Tijeras</button>
+    </div>
+    <div class="campo">
+      <div id="mano-jugador" class="mano"></div>
+      <div id="mano-maquina" class="mano"></div>
+    </div>
+    <div id="resultado"></div>
+    <div id="marcador"></div>
+  </div>
+
+  <div id="juego-adivina" class="juego">
+    <h2>Adivina el número (1-10)</h2>
+    <input type="number" id="numero-intento" min="1" max="10">
+    <button class="adivinar" onclick="adivinar()">Adivinar</button>
+    <div id="numero-resultado"></div>
+  </div>
+
+  <div id="juego-tres" class="juego">
+    <h2>Tres en Raya</h2>
+    <div class="tablero" id="tablero">
+      <div class="celda" onclick="marcar(0)"></div>
+      <div class="celda" onclick="marcar(1)"></div>
+      <div class="celda" onclick="marcar(2)"></div>
+      <div class="celda" onclick="marcar(3)"></div>
+      <div class="celda" onclick="marcar(4)"></div>
+      <div class="celda" onclick="marcar(5)"></div>
+      <div class="celda" onclick="marcar(6)"></div>
+      <div class="celda" onclick="marcar(7)"></div>
+      <div class="celda" onclick="marcar(8)"></div>
+    </div>
+    <div id="estado-tres"></div>
+  </div>
+
+  <div id="juego-ahorcado" class="juego">
+    <h2>Ahorcado</h2>
+    <div id="palabra-oculta"></div>
+    <div id="letras"></div>
+    <div id="ahorcado-estado"></div>
+    <button id="reiniciar-ahorcado" onclick="iniciarAhorcado()">Volver a Jugar</button>
+  </div>
+
+  <script>
+    let nombreJugador = "";
+    let paisJugador = "";
+    let marcadorJugador = 0;
+    let marcadorMaquina = 0;
+    let ranking = [];
+
+    function banderaEmoji(pais) {
+      const banderas = {
+        "Argentina":"🇦🇷","Chile":"🇨🇱","España":"🇪🇸",
+        "México":"🇲🇽","Estados Unidos":"🇺🇸",
+        "Perú":"🇵🇪","Venezuela":"🇻🇪"
+      };
+      return banderas[pais] || "🏳️";
+    }
+
+    function actualizarRanking() {
+      const tbody = document.getElementById('tabla-ranking');
+      tbody.innerHTML = ranking
+        .sort((a,b) => b.ganadas - a.ganadas)
+        .map(r => `<tr><td>${r.nombre}</td><td>${banderaEmoji(r.pais)}</td><td>${r.ganadas}</td></tr>`)
+        .join('');
+    }
+
+    function sumarVictoria() {
+      let jugador = ranking.find(r => r.nombre === nombreJugador && r.pais === paisJugador);
+      if (jugador) {
+        jugador.ganadas++;
+      } else {
+        ranking.push({nombre: nombreJugador, pais: paisJugador, ganadas: 1});
+      }
+      actualizarRanking();
+    }
+
+    function iniciar() {
+      const nombre = document.getElementById('nombre').value.trim();
+      const pais = document.getElementById('pais').value;
+      if (!nombre || !pais) {
+        alert("Por favor ingresa tu nombre y selecciona tu país.");
+        return;
+      }
+      nombreJugador = nombre;
+      paisJugador = pais;
+      document.getElementById('bienvenida').style.display = 'none';
+      document.querySelector('header').style.display = 'flex';
+      document.getElementById('juego-ppt').classList.add('activo');
+      iniciarAhorcado(); // preparamos ahorcado
+    }
+
+    function cambiarJuego(valor) {
+      document.querySelectorAll('.juego').forEach(j => j.classList.remove('activo'));
+      if (valor === 'ppt') document.getElementById('juego-ppt').classList.add('activo');
+      if (valor === 'adivina') document.getElementById('juego-adivina').classList.add('activo');
+      if (valor === 'tres') document.getElementById('juego-tres').classList.add('activo');
+      if (valor === 'ahorcado') document.getElementById('juego-ahorcado').classList.add('activo');
+    }
+
+    // Piedra Papel Tijeras
+    function jugar(eleccionJugador) {
+      const opciones = ['✊', '✋', '✌️'];
+      const eleccionMaquina = opciones[Math.floor(Math.random() * 3)];
+      document.getElementById('mano-jugador').textContent = eleccionJugador;
+      document.getElementById('mano-maquina').textContent = eleccionMaquina;
+      document.getElementById('mano-jugador').classList.add('mostrar');
+      document.getElementById('mano-maquina').classList.add('mostrar');
+      let resultado = '';
+      if (eleccionJugador === eleccionMaquina) {
+        resultado = 'Empate 🤝';
+      } else if (
+        (eleccionJugador === '✊' && eleccionMaquina === '✌️') ||
+        (eleccionJugador === '✋' && eleccionMaquina === '✊') ||
+        (eleccionJugador === '✌️' && eleccionMaquina === '✋')
+      ) {
+        resultado = '¡Ganaste! 🎉';
+        marcadorJugador++;
+        sumarVictoria();
+      } else {
+        resultado = 'Perdiste 😢';
+        marcadorMaquina++;
+      }
+      document.getElementById('resultado').textContent = resultado;
+      document.getElementById('marcador').textContent = `Jugador: ${marcadorJugador} | Máquina: ${marcadorMaquina}`;
+    }
+
+    // Adivina el número
+    let numeroSecreto = Math.floor(Math.random() * 10) + 1;
+    function adivinar() {
+      const intento = parseInt(document.getElementById('numero-intento').value);
+      const res = document.getElementById('numero-resultado');
+      if (intento === numeroSecreto) {
+        res.textContent = "¡Correcto! 🎉";
+        numeroSecreto = Math.floor(Math.random() * 10) + 1;
+        sumarVictoria();
+      } else if (intento > numeroSecreto) {
+        res.textContent = "Demasiado alto 📈";
+      } else {
+        res.textContent = "Demasiado bajo 📉";
+      }
+    }
+
+    // Tres en Raya
+    let tablero = ["","","","","","","","",""];
+    let turno = "X";
+    function marcar(i) {
+      if (tablero[i] !== "" || revisarGanador()) return;
+      tablero[i] = turno;
+      document.querySelectorAll('#tablero .celda')[i].textContent = turno;
+      if (revisarGanador()) {
+        document.getElementById('estado-tres').textContent = `¡${turno} ganó! 🎉`;
+        if (turno === "X") sumarVictoria();
+      } else if (tablero.every(c => c !== "")) {
+        document.getElementById('estado-tres').textContent = "Empate 🤝";
+      } else {
+        turno = turno === "X" ? "O" : "X";
+      }
+    }
+    function revisarGanador() {
+      const combos = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      return combos.some(c => tablero[c[0]] && tablero[c[0]]===tablero[c[1]] && tablero[c[1]]===tablero[c[2]]);
+    }
+
+    // Ahorcado
+    const palabras = ["JAVASCRIPT","HTML","CSS","AHORCADO","PROGRAMAR","JUEGO","BROWSER"];
+    let palabra = "";
+    let progreso = [];
+    let vidas = 6;
+
+    function iniciarAhorcado() {
+      palabra = palabras[Math.floor(Math.random()*palabras.length)];
+      progreso = Array(palabra.length).fill("_");
+      vidas = 6;
+      document.getElementById('palabra-oculta').textContent = progreso.join(" ");
+      document.getElementById('ahorcado-estado').textContent = `Vidas: ${vidas}`;
+      const contenedorLetras = document.getElementById('letras');
+      contenedorLetras.innerHTML = "";
+      for (let i = 65; i <= 90; i++) {
+        const letra = String.fromCharCode(i);
+        const btn = document.createElement('button');
+        btn.textContent = letra;
+        btn.onclick = () => intentarLetra(letra, btn);
+        contenedorLetras.appendChild(btn);
+      }
+      document.getElementById('reiniciar-ahorcado').style.display = "none";
+    }
+
+    function intentarLetra(letra, btn) {
+      btn.disabled = true;
+      let acierto = false;
+      for (let i = 0; i < palabra.length; i++) {
+        if (palabra[i] === letra) {
+          progreso[i] = letra;
+          acierto = true;
+        }
+      }
+      document.getElementById('palabra-oculta').textContent = progreso.join(" ");
+      if (!acierto) {
+        vidas--;
+        document.getElementById('ahorcado-estado').textContent = `Vidas: ${vidas}`;
+      }
+      if (progreso.join("") === palabra) {
+        document.getElementById('ahorcado-estado').textContent = "¡Ganaste! 🎉";
+        sumarVictoria();
+        document.getElementById('reiniciar-ahorcado').style.display = "inline-block";
+      } else if (vidas === 0) {
+        document.getElementById('ahorcado-estado').textContent = `Perdiste 😢 La palabra era: ${palabra}`;
+        document.getElementById('reiniciar-ahorcado').style.display = "inline-block";
+      }
+    }
+  </script>
+</body>
+</html>
